@@ -39,7 +39,9 @@ class DataStore:
         # Initialize empty data files if they don't exist
         for key, filepath in self.files.items():
             if not filepath.exists():
-                self._write_json(filepath, [])
+                # active_timers should be a dict, others are lists
+                default_data = {} if key == 'active_timers' else []
+                self._write_json(filepath, default_data)
 
     def _load_schemas(self):
         """Load JSON schemas for validation."""
@@ -155,7 +157,11 @@ class DataStore:
 
     def get_active_timers(self) -> Dict:
         """Get currently running timers."""
-        return self._read_json(self.files['active_timers'])
+        timers = self._read_json(self.files['active_timers'])
+        # Ensure we always return a dict, not a list
+        if isinstance(timers, list):
+            return {}
+        return timers
 
     def start_timer(self, task_id: str) -> Dict:
         """Start timer for a task."""
