@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block title %}Clients - Freelance Ops Co-Pilot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-people text-success"></i> Clients
+    </h1>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createClientModal">
+        <i class="bi bi-plus"></i> New Client
+    </button>
+</div>
+
+<!-- Clients Grid -->
+<div class="row g-4">
+    {% for client in clients %}
+    <div class="col-lg-6 col-xl-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center">
+                    <div class="me-2">
+                        {% if client.status == 'active' %}
+                            <i class="bi bi-circle-fill text-success"></i>
+                        {% elif client.status == 'paused' %}
+                            <i class="bi bi-pause-circle-fill text-warning"></i>
+                        {% elif client.status == 'inactive' %}
+                            <i class="bi bi-circle-fill text-secondary"></i>
+                        {% else %}
+                            <i class="bi bi-archive-fill text-muted"></i>
+                        {% endif %}
+                    </div>
+                    <h6 class="card-title mb-0">{{ client.name }}</h6>
+                </div>
+                <span class="badge bg-{{ 'success' if client.status == 'active' else 'secondary' }}">
+                    {{ client.status|title }}
+                </span>
+            </div>
+
+            <div class="card-body">
+                <!-- Billing Info -->
+                {% if client.billing_model %}
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small">Billing Model</span>
+                        <span class="fw-bold">
+                            {{ client.billing_model.rate }} {{ client.billing_model.currency }}
+                            <small class="text-muted">/{{ client.billing_model.type }}</small>
+                        </span>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Contacts -->
+                {% if client.contacts %}
+                <div class="mb-3">
+                    <div class="text-muted small mb-1">Primary Contact</div>
+                    {% for contact in client.contacts[:1] %}
+                    <div class="small">
+                        <strong>{{ contact.name }}</strong> - {{ contact.role }}<br>
+                        <a href="mailto:{{ contact.email }}" class="text-decoration-none">
+                            <i class="bi bi-envelope"></i> {{ contact.email }}
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Stack -->
+                {% if client.stack %}
+                <div class="mb-3">
+                    <div class="text-muted small mb-1">Tech Stack</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for tech in client.stack[:5] %}
+                        <span class="badge bg-light text-dark">{{ tech }}</span>
+                        {% endfor %}
+                        {% if client.stack|length > 5 %}
+                        <span class="badge bg-light text-muted">+{{ client.stack|length - 5 }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Goals -->
+                {% if client.goals %}
+                <div class="mb-3">
+                    <div class="text-muted small mb-1">Goals</div>
+                    <ul class="small mb-0 ps-3">
+                        {% for goal in client.goals[:3] %}
+                        <li>{{ goal }}</li>
+                        {% endfor %}
+                        {% if client.goals|length > 3 %}
+                        <li class="text-muted">+{{ client.goals|length - 3 }} more...</li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- Tasks Summary -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted small">Active Tasks</span>
+                        <span class="badge bg-primary">{{ client.active_task_count or 0 }}</span>
+                    </div>
+                </div>
+
+                <!-- Tags -->
+                {% if client.tags %}
+                <div class="mb-3">
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for tag in client.tags %}
+                        <span class="badge bg-secondary">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card-footer bg-transparent">
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('client_detail', client_id=client.id) }}"
+                       class="btn btn-primary btn-sm flex-grow-1">
+                        <i class="bi bi-eye"></i> View Details
+                    </a>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                                data-bs-toggle="dropdown">
+                            <i class="bi bi-three-dots"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-pencil"></i> Edit Client
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-list-task"></i> View Tasks
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#">
+                                    <i class="bi bi-receipt"></i> Generate Invoice
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-warning" href="#">
+                                    <i class="bi bi-pause"></i> Pause Client
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <small class="text-muted font-monospace">{{ client.id }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if not clients %}
+    <div class="col-12">
+        <div class="text-center py-5">
+            <i class="bi bi-people display-1 text-muted opacity-25"></i>
+            <h4 class="text-muted mt-3">No clients yet</h4>
+            <p class="text-muted">Add your first client to start managing projects and tasks.</p>
+            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createClientModal">
+                <i class="bi bi-plus"></i> Add First Client
+            </button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Create Client Modal -->
+<div class="modal fade" id="createClientModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Client</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createClientForm">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label class="form-label">Client Name *</label>
+                                <input type="text" class="form-control" name="name" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status">
+                                    <option value="active" selected>Active</option>
+                                    <option value="inactive">Inactive</option>
+                                    <option value="paused">Paused</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Billing Type</label>
+                                <select class="form-select" name="billing_type">
+                                    <option value="hourly">Hourly</option>
+                                    <option value="retainer">Retainer</option>
+                                    <option value="fixed">Fixed</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Rate</label>
+                                <input type="number" class="form-control" name="rate" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label class="form-label">Currency</label>
+                                <select class="form-select" name="currency">
+                                    <option value="GBP" selected>GBP</option>
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="AUD">AUD</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Contact Name</label>
+                                <input type="text" class="form-control" name="contact_name">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Contact Email</label>
+                                <input type="email" class="form-control" name="contact_email">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Contact Role</label>
+                        <input type="text" class="form-control" name="contact_role" placeholder="e.g., Founder, Marketing Manager">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tech Stack</label>
+                        <input type="text" class="form-control" name="stack"
+                               placeholder="e.g., Shopify, GA4, Nosto (comma-separated)">
+                        <div class="form-text">Separate multiple items with commas</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Business Goals</label>
+                        <textarea class="form-control" name="goals" rows="3"
+                                  placeholder="e.g., Increase conversion rate by 15%, Expand to US market"></textarea>
+                        <div class="form-text">One goal per line</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tags</label>
+                        <input type="text" class="form-control" name="tags"
+                               placeholder="e.g., e-commerce, beauty, DTC (comma-separated)">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="createClient()">Create Client</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function createClient() {
+    const form = document.getElementById('createClientForm');
+    const formData = new FormData(form);
+
+    // Build client data object
+    const data = {
+        name: formData.get('name'),
+        status: formData.get('status'),
+        billing_model: {
+            type: formData.get('billing_type'),
+            rate: parseFloat(formData.get('rate')) || 0,
+            currency: formData.get('currency')
+        },
+        contacts: [],
+        stack: formData.get('stack') ? formData.get('stack').split(',').map(s => s.trim()) : [],
+        goals: formData.get('goals') ? formData.get('goals').split('\n').filter(g => g.trim()) : [],
+        tags: formData.get('tags') ? formData.get('tags').split(',').map(s => s.trim()) : [],
+        constraints: [],
+        notes: [],
+        risks: []
+    };
+
+    // Add contact if provided
+    if (formData.get('contact_name')) {
+        data.contacts.push({
+            name: formData.get('contact_name'),
+            email: formData.get('contact_email') || '',
+            role: formData.get('contact_role') || ''
+        });
+    }
+
+    fetch('/api/clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            bootstrap.Modal.getInstance(document.getElementById('createClientModal')).hide();
+            location.reload();
+        } else {
+            alert('Error creating client: ' + result.error);
+        }
+    })
+    .catch(error => {
+        alert('Error creating client: ' + error.message);
+    });
+}
+</script>
+{% endblock %}

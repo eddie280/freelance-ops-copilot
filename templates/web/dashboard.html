@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Freelance Ops Co-Pilot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-speedometer2 text-primary"></i> Dashboard
+    </h1>
+    <div class="text-muted">{{ current_time }}</div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6 text-primary">{{ tasks|length }}</div>
+                <div class="text-muted">Active Tasks</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6 text-success">{{ clients|length }}</div>
+                <div class="text-muted">Active Clients</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6 text-warning">{{ timers|length }}</div>
+                <div class="text-muted">Running Timers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="display-6 text-info">0</div>
+                <div class="text-muted">This Week Hours</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Active Timers -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-stopwatch timer-pulse text-warning"></i> Active Timers
+                </h5>
+                {% if timers|length > 0 %}
+                    <span class="badge bg-warning">{{ timers|length }} running</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if timers %}
+                    {% for timer in timers %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                        <div>
+                            <div class="fw-bold">{{ timer.task.title }}</div>
+                            <small class="text-muted">
+                                <i class="bi bi-clock"></i> {{ timer.duration_minutes }}m
+                            </small>
+                        </div>
+                        <button class="btn btn-outline-danger btn-sm" onclick="stopTimer('{{ timer.task.id }}')">
+                            <i class="bi bi-stop-circle"></i> Stop
+                        </button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-stopwatch display-1 opacity-25"></i>
+                        <p class="mb-0">No active timers</p>
+                        <small>Start a timer on any task to track your time</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Priority Tasks -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-list-task text-primary"></i> Priority Tasks
+                </h5>
+                <a href="{{ url_for('tasks') }}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                {% if tasks %}
+                    {% for task in tasks[:5] %}
+                    <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="badge badge-status-{{ task.status }} me-2">{{ task.status|upper }}</span>
+                                <span class="badge bg-secondary me-2">{{ task.priority }}</span>
+                                <small class="text-muted">{{ task.area }}</small>
+                            </div>
+                            <div class="fw-bold mb-1">{{ task.title }}</div>
+                            {% if task.client_id and task.client_id != 'client_general' %}
+                                <small class="text-muted">
+                                    <i class="bi bi-building"></i>
+                                    {% for client in clients %}
+                                        {% if client.id == task.client_id %}{{ client.name }}{% endif %}
+                                    {% endfor %}
+                                </small>
+                            {% endif %}
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots"></i>
+                            </button>
+                            <ul class="dropdown-menu">
+                                {% if task.status != 'doing' %}
+                                <li>
+                                    <button class="dropdown-item" onclick="startTimer('{{ task.id }}')">
+                                        <i class="bi bi-play-circle"></i> Start Timer
+                                    </button>
+                                </li>
+                                {% endif %}
+                                <li>
+                                    <button class="dropdown-item" onclick="updateTaskStatus('{{ task.id }}', 'doing')">
+                                        <i class="bi bi-arrow-right-circle"></i> Mark In Progress
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="dropdown-item" onclick="updateTaskStatus('{{ task.id }}', 'done')">
+                                        <i class="bi bi-check-circle"></i> Mark Complete
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-check-circle display-1 opacity-25"></i>
+                        <p class="mb-0">No active tasks</p>
+                        <small>You're all caught up!</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Clients -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-people text-success"></i> Active Clients
+                </h5>
+                <a href="{{ url_for('clients') }}" class="btn btn-outline-success btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                {% if clients %}
+                    {% for client in clients[:5] %}
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                        <div>
+                            <div class="fw-bold">{{ client.name }}</div>
+                            <small class="text-muted">
+                                {% if client.billing_model %}
+                                    {{ client.billing_model.type|title }} - {{ client.billing_model.rate }} {{ client.billing_model.currency }}
+                                {% endif %}
+                            </small>
+                        </div>
+                        <a href="{{ url_for('client_detail', client_id=client.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-people display-1 opacity-25"></i>
+                        <p class="mb-0">No clients yet</p>
+                        <small>Add your first client to get started</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-lightning text-warning"></i> Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('capture') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Capture Notes & Tasks
+                    </a>
+                    <button class="btn btn-outline-primary" onclick="showCreateTaskModal()">
+                        <i class="bi bi-list-task"></i> Create New Task
+                    </button>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button class="btn btn-outline-info w-100">
+                                <i class="bi bi-calendar"></i> Weekly Plan
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-outline-success w-100">
+                                <i class="bi bi-graph-up"></i> Review
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

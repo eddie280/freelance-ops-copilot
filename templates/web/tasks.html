@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks - Freelance Ops Co-Pilot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-list-task text-primary"></i> Tasks
+    </h1>
+    <button class="btn btn-primary" onclick="showCreateTaskModal()">
+        <i class="bi bi-plus"></i> New Task
+    </button>
+</div>
+
+<!-- Filter Tabs -->
+<ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'active' %}active{% endif %}"
+           href="{{ url_for('tasks', status='active') }}">
+            Active ({{ tasks|selectattr('status', 'ne', 'done')|list|length }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'todo' %}active{% endif %}"
+           href="{{ url_for('tasks', status='todo') }}">
+            To Do ({{ tasks|selectattr('status', 'equalto', 'todo')|list|length }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'doing' %}active{% endif %}"
+           href="{{ url_for('tasks', status='doing') }}">
+            In Progress ({{ tasks|selectattr('status', 'equalto', 'doing')|list|length }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'blocked' %}active{% endif %}"
+           href="{{ url_for('tasks', status='blocked') }}">
+            Blocked ({{ tasks|selectattr('status', 'equalto', 'blocked')|list|length }})
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if status_filter == 'done' %}active{% endif %}"
+           href="{{ url_for('tasks', status='done') }}">
+            Completed ({{ tasks|selectattr('status', 'equalto', 'done')|list|length }})
+        </a>
+    </li>
+</ul>
+
+<!-- Tasks List -->
+<div class="card">
+    <div class="card-body">
+        {% if tasks %}
+            <div class="row g-3">
+                {% for task in tasks %}
+                <div class="col-lg-6 col-xl-4">
+                    <div class="card border-start border-4 border-{% if task.status == 'todo' %}secondary{% elif task.status == 'doing' %}primary{% elif task.status == 'blocked' %}danger{% else %}success{% endif %}">
+                        <div class="card-body">
+                            <!-- Header -->
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="d-flex align-items-center">
+                                    <span class="badge badge-status-{{ task.status }} me-2">{{ task.status|upper }}</span>
+                                    <span class="badge bg-secondary me-2">{{ task.priority }}</span>
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-link btn-sm text-muted" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        {% if task.status != 'doing' %}
+                                        <li>
+                                            <button class="dropdown-item" onclick="startTimer('{{ task.id }}')">
+                                                <i class="bi bi-play-circle text-success"></i> Start Timer
+                                            </button>
+                                        </li>
+                                        {% endif %}
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <button class="dropdown-item" onclick="updateTaskStatus('{{ task.id }}', 'todo')">
+                                                <i class="bi bi-circle text-secondary"></i> Mark To Do
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button class="dropdown-item" onclick="updateTaskStatus('{{ task.id }}', 'doing')">
+                                                <i class="bi bi-arrow-clockwise text-primary"></i> Mark In Progress
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button class="dropdown-item" onclick="updateTaskStatus('{{ task.id }}', 'blocked')">
+                                                <i class="bi bi-exclamation-triangle text-danger"></i> Mark Blocked
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button class="dropdown-item" onclick="updateTaskStatus('{{ task.id }}', 'done')">
+                                                <i class="bi bi-check-circle text-success"></i> Mark Complete
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- Title -->
+                            <h6 class="card-title mb-2">{{ task.title }}</h6>
+
+                            <!-- Description -->
+                            {% if task.description %}
+                            <p class="card-text text-muted small mb-2">{{ task.description[:100] }}{% if task.description|length > 100 %}...{% endif %}</p>
+                            {% endif %}
+
+                            <!-- Metadata -->
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <small class="text-muted">
+                                        <i class="bi bi-building"></i>
+                                        {% if task.client_id in clients %}
+                                            {{ clients[task.client_id] }}
+                                        {% else %}
+                                            General
+                                        {% endif %}
+                                    </small>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">
+                                        <i class="bi bi-tag"></i> {{ task.area }}
+                                    </small>
+                                </div>
+                            </div>
+
+                            <!-- ICE Score -->
+                            {% if task.impact and task.confidence and task.effort %}
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    ICE Score: {{ "%.1f"|format((task.impact * task.confidence) / task.effort) }}
+                                    <span class="ms-1">(I:{{ task.impact }} C:{{ task.confidence }} E:{{ task.effort }})</span>
+                                </small>
+                            </div>
+                            {% endif %}
+
+                            <!-- Time Tracking -->
+                            {% if task.logged_minutes and task.logged_minutes > 0 %}
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-clock"></i> {{ (task.logged_minutes / 60)|round(1) }}h logged
+                                    {% if task.est_hours %}
+                                        / {{ task.est_hours }}h estimated
+                                    {% endif %}
+                                </small>
+                            </div>
+                            {% endif %}
+
+                            <!-- Actions -->
+                            <div class="d-flex gap-2 mt-3">
+                                {% if task.status == 'todo' %}
+                                <button class="btn btn-primary btn-sm flex-grow-1" onclick="startTimer('{{ task.id }}')">
+                                    <i class="bi bi-play"></i> Start
+                                </button>
+                                {% elif task.status == 'doing' %}
+                                <button class="btn btn-success btn-sm flex-grow-1" onclick="updateTaskStatus('{{ task.id }}', 'done')">
+                                    <i class="bi bi-check"></i> Complete
+                                </button>
+                                {% elif task.status == 'blocked' %}
+                                <button class="btn btn-warning btn-sm flex-grow-1" onclick="updateTaskStatus('{{ task.id }}', 'doing')">
+                                    <i class="bi bi-arrow-clockwise"></i> Unblock
+                                </button>
+                                {% endif %}
+                            </div>
+
+                            <!-- Task ID -->
+                            <div class="mt-2">
+                                <small class="text-muted font-monospace">{{ task.id }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-list-task display-1 text-muted opacity-25"></i>
+                <h4 class="text-muted mt-3">No tasks found</h4>
+                <p class="text-muted">
+                    {% if status_filter == 'active' %}
+                        Create your first task or capture some notes to get started.
+                    {% else %}
+                        No tasks with status "{{ status_filter }}" found.
+                    {% endif %}
+                </p>
+                <button class="btn btn-primary" onclick="showCreateTaskModal()">
+                    <i class="bi bi-plus"></i> Create Task
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% endblock %}

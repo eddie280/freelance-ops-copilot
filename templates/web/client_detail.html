@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+
+{% block title %}{{ client.name }} - Freelance Ops Co-Pilot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('clients') }}">Clients</a></li>
+                <li class="breadcrumb-item active">{{ client.name }}</li>
+            </ol>
+        </nav>
+        <h1 class="h3 mb-0">
+            <i class="bi bi-building text-success"></i> {{ client.name }}
+            <span class="badge bg-{{ 'success' if client.status == 'active' else 'secondary' }} ms-2">
+                {{ client.status|title }}
+            </span>
+        </h1>
+    </div>
+    <div class="dropdown">
+        <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-gear"></i> Actions
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="#"><i class="bi bi-pencil"></i> Edit Client</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-receipt"></i> Generate Invoice</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-graph-up"></i> View Reports</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-warning" href="#"><i class="bi bi-pause"></i> Pause Client</a></li>
+        </ul>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Client Info -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle"></i> Client Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Billing -->
+                {% if client.billing_model %}
+                <div class="mb-3">
+                    <h6 class="text-muted">Billing Model</h6>
+                    <div class="d-flex justify-content-between">
+                        <span>{{ client.billing_model.type|title }}</span>
+                        <span class="fw-bold">{{ client.billing_model.rate }} {{ client.billing_model.currency }}</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Contacts -->
+                {% if client.contacts %}
+                <div class="mb-3">
+                    <h6 class="text-muted">Contacts</h6>
+                    {% for contact in client.contacts %}
+                    <div class="border-start border-3 border-primary ps-3 mb-2">
+                        <div class="fw-bold">{{ contact.name }}</div>
+                        <div class="text-muted small">{{ contact.role }}</div>
+                        <a href="mailto:{{ contact.email }}" class="text-decoration-none small">
+                            <i class="bi bi-envelope"></i> {{ contact.email }}
+                        </a>
+                        {% if contact.phone %}
+                        <div class="small">
+                            <i class="bi bi-telephone"></i> {{ contact.phone }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Tech Stack -->
+                {% if client.stack %}
+                <div class="mb-3">
+                    <h6 class="text-muted">Tech Stack</h6>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for tech in client.stack %}
+                        <span class="badge bg-light text-dark">{{ tech }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Tags -->
+                {% if client.tags %}
+                <div class="mb-3">
+                    <h6 class="text-muted">Tags</h6>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for tag in client.tags %}
+                        <span class="badge bg-secondary">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Total Hours -->
+                <div class="mb-3">
+                    <h6 class="text-muted">Total Hours Logged</h6>
+                    <div class="display-6 text-primary">{{ "%.1f"|format(total_hours) }}h</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Goals & Constraints -->
+        {% if client.goals or client.constraints %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-target"></i> Goals & Constraints
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if client.goals %}
+                <div class="mb-3">
+                    <h6 class="text-success">
+                        <i class="bi bi-bullseye"></i> Business Goals
+                    </h6>
+                    <ul class="small">
+                        {% for goal in client.goals %}
+                        <li>{{ goal }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if client.constraints %}
+                <div>
+                    <h6 class="text-warning">
+                        <i class="bi bi-exclamation-triangle"></i> Constraints
+                    </h6>
+                    <ul class="small">
+                        {% for constraint in client.constraints %}
+                        <li>{{ constraint }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Tasks & Time -->
+    <div class="col-lg-8">
+        <!-- Task Status Overview -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-list-task"></i> Task Overview
+                </h5>
+                <button class="btn btn-primary btn-sm" onclick="showCreateTaskModal()">
+                    <i class="bi bi-plus"></i> New Task
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-3">
+                        <div class="display-6 text-secondary">{{ active_tasks|selectattr('status', 'equalto', 'todo')|list|length }}</div>
+                        <div class="text-muted small">To Do</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="display-6 text-primary">{{ active_tasks|selectattr('status', 'equalto', 'doing')|list|length }}</div>
+                        <div class="text-muted small">In Progress</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="display-6 text-danger">{{ active_tasks|selectattr('status', 'equalto', 'blocked')|list|length }}</div>
+                        <div class="text-muted small">Blocked</div>
+                    </div>
+                    <div class="col-3">
+                        <div class="display-6 text-success">{{ completed_tasks|length }}</div>
+                        <div class="text-muted small">Completed</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Tasks -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-play-circle"></i> Active Tasks ({{ active_tasks|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if active_tasks %}
+                    {% for task in active_tasks[:10] %}
+                    <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center mb-1">
+                                <span class="badge badge-status-{{ task.status }} me-2">{{ task.status|upper }}</span>
+                                <span class="badge bg-secondary me-2">{{ task.priority }}</span>
+                                <small class="text-muted">{{ task.area }}</small>
+                            </div>
+                            <div class="fw-bold">{{ task.title }}</div>
+                            {% if task.description %}
+                            <div class="text-muted small">{{ task.description[:80] }}{% if task.description|length > 80 %}...{% endif %}</div>
+                            {% endif %}
+                            {% if task.logged_minutes > 0 %}
+                            <small class="text-muted">
+                                <i class="bi bi-clock"></i> {{ (task.logged_minutes / 60)|round(1) }}h logged
+                            </small>
+                            {% endif %}
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="bi bi-three-dots"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <button class="dropdown-item" onclick="startTimer('{{ task.id }}')">
+                                        <i class="bi bi-play-circle"></i> Start Timer
+                                    </button>
+                                </li>
+                                <li>
+                                    <button class="dropdown-item" onclick="updateTaskStatus('{{ task.id }}', 'done')">
+                                        <i class="bi bi-check-circle"></i> Mark Complete
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if active_tasks|length > 10 %}
+                    <div class="text-center">
+                        <a href="{{ url_for('tasks') }}?client_id={{ client.id }}" class="btn btn-outline-primary btn-sm">
+                            View All {{ active_tasks|length }} Tasks
+                        </a>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-check-circle display-1 opacity-25"></i>
+                        <p class="mb-0">No active tasks</p>
+                        <small>All caught up for this client!</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Time Entries -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-clock-history"></i> Recent Time Entries
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if time_entries %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Task</th>
+                                    <th>Duration</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entry in time_entries[:10] %}
+                                <tr>
+                                    <td class="text-nowrap">
+                                        {{ entry.start[:10] }}
+                                    </td>
+                                    <td>
+                                        {% if entry.task_id %}
+                                            {% for task in active_tasks + completed_tasks %}
+                                                {% if task.id == entry.task_id %}
+                                                    {{ task.title[:30] }}{% if task.title|length > 30 %}...{% endif %}
+                                                    {% break %}
+                                                {% endif %}
+                                            {% endfor %}
+                                        {% else %}
+                                            <em>General work</em>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-nowrap">
+                                        {{ (entry.minutes / 60)|round(1) }}h
+                                    </td>
+                                    <td>
+                                        {{ entry.notes[:40] if entry.notes else '-' }}
+                                        {% if entry.notes and entry.notes|length > 40 %}...{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if time_entries|length > 10 %}
+                    <div class="text-center">
+                        <button class="btn btn-outline-primary btn-sm">
+                            View All Time Entries
+                        </button>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center text-muted py-3">
+                        <i class="bi bi-clock display-1 opacity-25"></i>
+                        <p class="mb-0">No time entries yet</p>
+                        <small>Start a timer on any task to begin tracking time</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

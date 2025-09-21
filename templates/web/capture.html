@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}Capture - Freelance Ops Co-Pilot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="bi bi-plus-circle text-primary"></i> Capture Notes & Tasks
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        {% if success %}
+        <!-- Success Message -->
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <h5 class="alert-heading">
+                <i class="bi bi-check-circle"></i> Text Captured Successfully!
+            </h5>
+            <p class="mb-2">
+                <strong>{{ result.tasks_created }}</strong> tasks created,
+                <strong>{{ result.notes_created }}</strong> notes captured
+                {% if result.risks_identified > 0 %}
+                , <strong>{{ result.risks_identified }}</strong> risks identified
+                {% endif %}
+            </p>
+            <hr>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('tasks') }}" class="btn btn-success btn-sm">
+                    <i class="bi bi-list-task"></i> View Tasks
+                </a>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-speedometer2"></i> Dashboard
+                </a>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+
+        <!-- Capture Form -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-pencil"></i> Quick Capture
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="text" class="form-label">Paste your notes, meeting minutes, or ideas</label>
+                        <textarea class="form-control" id="text" name="text" rows="12"
+                                  placeholder="Paste anything here - meeting notes, emails, slack messages, ideas...
+
+Examples:
+- Need to implement dark mode toggle for client XYZ
+- Meeting with John: discussed new pricing strategy, action item to review competitors
+- Bug in checkout flow causing 5% drop in conversions
+- Research new Shopify app for inventory management
+
+The system will automatically extract:
+✓ Tasks and action items
+✓ Notes and decisions
+✓ Potential risks
+✓ Client mentions">{% if original_text %}{{ original_text }}{% endif %}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <div class="text-muted small">
+                            <i class="bi bi-info-circle"></i>
+                            AI will extract tasks, notes, and risks automatically
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-magic"></i> Capture & Extract
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- API Example -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-code"></i> API Access
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">You can also capture text via API:</p>
+                <pre class="bg-light p-2 rounded small"><code>curl -X POST {{ request.host_url }}api/capture \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Your notes here..."}'</code></pre>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Tips & Examples -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-lightbulb"></i> Tips for Better Extraction
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="text-success">
+                        <i class="bi bi-check-circle"></i> Good Examples
+                    </h6>
+                    <ul class="small text-muted">
+                        <li>Use action words: "need to", "should", "implement"</li>
+                        <li>Bullet points with "-" or "*"</li>
+                        <li>Clear task descriptions with context</li>
+                        <li>Mention client names</li>
+                    </ul>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="text-primary">
+                        <i class="bi bi-magic"></i> Auto-Detected
+                    </h6>
+                    <ul class="small text-muted">
+                        <li><strong>Tasks:</strong> Action items and to-dos</li>
+                        <li><strong>Notes:</strong> General information</li>
+                        <li><strong>Risks:</strong> Potential issues</li>
+                        <li><strong>Clients:</strong> Project context</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h6 class="text-info">
+                        <i class="bi bi-gear"></i> Default Values
+                    </h6>
+                    <ul class="small text-muted">
+                        <li>Priority: P2 (Normal)</li>
+                        <li>Assignee: Eddie</li>
+                        <li>Status: To Do</li>
+                        <li>ICE: 3/0.7/3</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Captures -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-clock-history"></i> Recent Captures
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center text-muted py-3">
+                    <small>Recent capture history will appear here</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slash Commands -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-terminal"></i> Slash Commands
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="small">
+                    <div class="mb-2">
+                        <code>/capture <em>text</em></code><br>
+                        <span class="text-muted">Parse notes into tasks</span>
+                    </div>
+                    <div class="mb-2">
+                        <code>/brief today</code><br>
+                        <span class="text-muted">Daily top 3 & blockers</span>
+                    </div>
+                    <div class="mb-2">
+                        <code>/plan week</code><br>
+                        <span class="text-muted">Weekly plan with ICE</span>
+                    </div>
+                    <div class="mb-2">
+                        <code>/start <em>task_id</em></code><br>
+                        <span class="text-muted">Begin time tracking</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
